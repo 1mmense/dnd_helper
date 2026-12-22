@@ -2,45 +2,47 @@
 
 use App\Enums\EffectTriggerType;
 use App\Enums\EventNames;
+use App\Events\Tracker\CreatureRemovedEvent;
+use App\Events\Tracker\EffectRemovedEvent;
 use App\Helpers\Config;
 use App\Models\Creature;
 use App\Models\Effect;
 use App\Models\MainList;
+use App\Services\Tracker\InitiativeService;
+use App\Services\Tracker\TurnService;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
 new class () extends Component {
+    protected TurnService $turnService;
+    protected InitiativeService $initiativeService;
+
     public Collection $creatures;
-    public $nextIndex;
     public $effectContainers = [];
     public $effectsList      = [];
     public $roundNumber      = Config::DEFAULT_ROUND_NUMBER;
 
+    public function boot(TurnService $turnService, InitiativeService $initiativeService): void
+    {
+        $this->turnService       = $turnService;
+        $this->initiativeService = $initiativeService;
+    }
+
     public function render()
     {
         $this->roundNumber = MainList::first()->round_number;
-        $this->creatures   = $this->getOrderedCreatures();
+        $this->creatures   = $this->initiativeService->getOrderedCreatures();
 
-        $activeIndex = $this->creatures->search(
-            fn ($creature) => $creature->is_active
-        );
+        if ($this->creatures->isNotEmpty()) {
+            $activeIndex = $this->creatures->search(
+                fn ($creature) => $creature->is_active
+            );
 
-        if ($activeIndex === false
-            && $this->creatures->isNotEmpty()
-        ) {
-            $this->creatures->first()->update([
-                'is_active' => true
-            ]);
-
-            $activeIndex = Config::INDEX_FIRST;
+            $this->creatures = $this->creatures->slice($activeIndex)
+                ->merge($this->creatures->take($activeIndex))
+                ->values();
         }
-
-        $this->nextIndex = ($activeIndex + 1) % $this->creatures->count();
-
-        $this->creatures = $this->creatures->slice($activeIndex)
-            ->merge($this->creatures->take($activeIndex))
-            ->values();
 
         return $this->view([
             'creatures'    => $this->creatures,
@@ -73,127 +75,28 @@ new class () extends Component {
         }
 
         $creature->effects()->detach($effectId);
+
+        EffectRemovedEvent::dispatch($creature, $effect);
     }
 
-    private function getOrderedCreatures()
+    public function nextTurn(): void
     {
-        return Creature::with(['effects' => function ($query) {
-                $query->orderBy('creature_effect.created_at', 'asc');
-            }])
-            ->orderByDesc('initiative')
-            ->get();
+        $this->turnService->nextTurn();
     }
 
-    public function nextTurn()
+    public function resetOrder(): void
     {
-        $this->creatures = $this->getOrderedCreatures();
-
-        if ($this->creatures->isEmpty()) {
-            return;
-        }
-
-        /** @var Creature $currentActiveCreature */
-        $currentActiveCreature = $this->creatures->firstWhere('is_active', true);
-
-        if ($currentActiveCreature) {
-            $currentActiveCreature->update([
-                'is_active' => false
-            ]);
-
-            $currentIndex = $this->creatures->search(
-                fn ($creature) => $creature->id === $currentActiveCreature->id
-            );
-
-            $nextIndex = $this->nextIndex = ($currentIndex + 1) % $this->creatures->count();
-
-            if ($nextIndex === Config::INDEX_FIRST) {
-                $this->increaseRoundNumber();
-            }
-
-            /** @var Creature $nextCreature */
-            $nextCreature = $this->creatures->get($nextIndex);
-        } else {
-            /** @var Creature $nextCreature */
-            $nextCreature = $this->creatures->first();
-        }
-
-        $nextCreature->update([
-            'is_active' => true
-        ]);
-
-        $this->processEffects(currentCreature: $currentActiveCreature, nextCreature: $nextCreature);
+        $this->turnService->resetOrder();
     }
 
-    public function processEffects(Creature $currentCreature, Creature $nextCreature)
+    public function increaseRoundNumber(): void
     {
-        if (!empty($currentCreature)) {
-            DB::table('creature_effect')
-                ->where('source_creature_id', $currentCreature->id)
-                ->where('trigger_type', EffectTriggerType::ON_CASTER_TURN_END)
-                ->where('duration', '>', Config::DURATION_TO_REMOVE)
-                ->decrement('duration');
-
-            DB::table('creature_effect')
-                ->where('creature_id', $currentCreature->id)
-                ->where('trigger_type', EffectTriggerType::ON_TARGET_TURN_END)
-                ->where('duration', '>', Config::DURATION_TO_REMOVE)
-                ->decrement('duration');
-
-            $currentCreature->effects()
-                ->wherePivot('duration', '<=', Config::DURATION_TO_REMOVE)
-                ->detach();
-        }
-
-        if (!empty($nextCreature)) {
-            DB::table('creature_effect')
-                ->where('source_creature_id', $nextCreature->id)
-                ->where('trigger_type', EffectTriggerType::ON_CASTER_TURN_START)
-                ->where('duration', '>', Config::DURATION_TO_REMOVE)
-                ->decrement('duration');
-
-            DB::table('creature_effect')
-                ->where('creature_id', $nextCreature->id)
-                ->where('trigger_type', EffectTriggerType::ON_TARGET_TURN_START)
-                ->where('duration', '>', Config::DURATION_TO_REMOVE)
-                ->decrement('duration');
-
-            $nextCreature->effects()
-                ->wherePivot('duration', '<=', Config::DURATION_TO_REMOVE)
-                ->detach();
-        }
+        $this->turnService->increaseRoundNumber();
     }
 
-    public function resetOrder()
+    public function resetRoundNumber(): void
     {
-        $this->creatures = $this->getOrderedCreatures();
-
-        if ($this->creatures->isEmpty()) {
-            return;
-        }
-
-        $currentActiveCreature = $this->creatures->firstWhere('is_active', true);
-
-        if ($currentActiveCreature) {
-            $currentActiveCreature->update([
-                'is_active' => false
-            ]);
-        }
-
-        $this->resetRoundNumber();
-    }
-
-    public function increaseRoundNumber()
-    {
-        $mainList = MainList::first();
-        $mainList->increment('round_number');
-    }
-
-    public function resetRoundNumber()
-    {
-        $mainList = MainList::first();
-        $mainList->update([
-            'round_number' => Config::DEFAULT_ROUND_NUMBER
-        ]);
+        $this->turnService->resetRoundNumber();
     }
 
     public function destroyCreature($creatureId = null)
@@ -202,7 +105,15 @@ new class () extends Component {
             return;
         }
 
-        Creature::find($creatureId)->delete();
+        $creature = Creature::find($creatureId);
+
+        if (!isset($creature)) {
+            return;
+        }
+
+        $creature->delete();
+
+        CreatureRemovedEvent::dispatch($creature);
     }
 
     // TEMP

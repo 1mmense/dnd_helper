@@ -60,10 +60,11 @@
         </div>
 
         @foreach ($creatures as $creature)
+            {{-- Creature card --}}
             <div wire:key="{{ $creature->id }}"
                 class="
                     overflow-hidden flex gap-2 items-stretch
-                    rounded-[10px] pl-2 bg-red-800/20
+                    rounded-[10px] pl-4 bg-red-800/20
                     border border-white/30
                     {{ $creature->isActive() ? "text shadow-[0_0_16px_0_var(--tw-shadow-color)] shadow-{$creature->factionColor} mb-2" : '' }}
                     relative
@@ -83,7 +84,7 @@
                             <div class="flex">
                                 <button
                                     class="
-                                        size-10 rounded-full bg-red-600/80 flex items-center justify-center text-lg font-semibold text-white
+                                        size-10 cursor-pointer rounded-full bg-red-600/80 flex items-center justify-center text-lg font-semibold text-white
                                         border border-white/30
                                     "
                                     wire:click="$dispatch(
@@ -102,7 +103,14 @@
                                     {{ App\Enums\CreatureType::getLabel($creature->type) }}
                                 </span>
 
-                                <span class="text-lg font-medium text-white">
+                                <span class="text-lg font-medium text-white cursor-pointer"
+                                    wire:click="$dispatch(
+                                        '{{ App\Enums\EventNames::OPEN_POPUP }}', {
+                                            eventTarget: '{{ App\Enums\EventTargets::CREATURE }}',
+                                            creatureId: {{ $creature->id }}
+                                        }
+                                    )"
+                                >
                                     <strong>{{ $creature->name }}</strong>
                                 </span>
                             </div>

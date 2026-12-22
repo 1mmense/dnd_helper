@@ -32,7 +32,7 @@ new class () extends Component {
         $this->creatureId = Config::CREATURE_ID_DEFAULT;
     }
 
-    public function updateCreature()
+    public function submitCreaturePopup()
     {
         $this->validate();
 
@@ -40,20 +40,16 @@ new class () extends Component {
             return;
         }
 
-        $this->name = trim($this->name);
+        $creatureData = [
+            'name'       => trim($this->name),
+            'initiative' => $this->initiative,
+            'type'       => $this->type,
+        ];
 
         if (isset($this->creature, $this->creatureId)) {
-            $this->creature->update([
-                'name'       => $this->name,
-                'initiative' => $this->initiative,
-                'type'       => $this->type,
-            ]);
+            $this->creature->update($creatureData);
         } else {
-            Creature::create([
-                'name'       => $this->name,
-                'initiative' => $this->initiative,
-                'type'       => $this->type,
-            ]);
+            Creature::create($creatureData);
         }
 
         $this->dispatch(EventNames::RELOAD_MAIN_CONTENT);

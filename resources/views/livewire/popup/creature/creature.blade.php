@@ -7,7 +7,7 @@
         :eventTarget="$eventTarget"
     >
         <form
-            wire:submit="updateCreature"
+            wire:submit="submitCreaturePopup"
             class="my-4 flex flex-col items-start justify-between gap-4"
         >
             @csrf

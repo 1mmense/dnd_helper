@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\CreatureType;
+use App\Enums\UserRole;
 use App\Models\Creature;
 use App\Models\Effect;
 use App\Models\MainList;
@@ -22,8 +23,10 @@ class DatabaseSeeder extends Seeder
         // User::factory(10)->create();
 
         User::factory()->create([
-            'name'  => 'Test User',
-            'email' => 'test@example.com',
+            'name'     => 'Господин Ведущий',
+            'login'    => 'master',
+            'role'     => UserRole::MASTER,
+            'password' => '1111'
         ]);
 
         $effects = [
@@ -57,7 +60,7 @@ class DatabaseSeeder extends Seeder
             ],
             [
                 'name'  => 'Невидимость',
-                'color' => 'white/30'
+                'color' => 'stone-700'
             ],
             [
                 'name'  => 'Недееспособность',
