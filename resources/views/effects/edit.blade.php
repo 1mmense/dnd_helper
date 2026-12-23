@@ -45,26 +45,13 @@
 
         <div class="mt-6 flex items-center justify-between gap-x-6">
             <div class="flex items-center">
-                <button
-                    class="text-sm/6 font-semibold text-red-500"
-                    form="delete_form"
-                    onclick="return confirm('Удалить эффект \'{{ $effect->name }}\'?')"
-                >
-                    Удалить
-                </button>
+                <x-form-button-danger form="delete_form" confirm_message="Удалить эффект {{ $effect->name }}?">Удалить</x-form-button-danger>
             </div>
 
             <div class="flex items-center gap-x-6">
-                <a href="/effects" class="text-sm/6 font-semibold text-white">
-                    Отмена
-                </a>
+                <x-form-button href="/effects">Отмена</x-form-button>
 
-                <button
-                    class="rounded-md bg-indigo-500 px-3 py-2 text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
-                    type="submit"
-                >
-                    Сохранить изменения
-                </button>
+                <x-form-button-primary>Сохранить</x-form-button-primary>
             </div>
         </div>
     </form>

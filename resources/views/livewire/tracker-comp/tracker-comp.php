@@ -11,6 +11,7 @@ use App\Models\MainList;
 use App\Services\Tracker\InitiativeService;
 use App\Services\Tracker\TurnService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -27,6 +28,24 @@ new class () extends Component {
     {
         $this->turnService       = $turnService;
         $this->initiativeService = $initiativeService;
+    }
+
+    public function mount(): void
+    {
+        $this->ensureActiveCreature();
+    }
+
+    private function ensureActiveCreature(): void
+    {
+        $creatures = $this->initiativeService->getOrderedCreatures();
+
+        if ($creatures->isEmpty()) {
+            return;
+        }
+
+        if ($creatures->firstWhere('is_active', true) === null) {
+            $creatures->first()->update(['is_active' => true]);
+        }
     }
 
     public function render()
@@ -67,6 +86,8 @@ new class () extends Component {
             return;
         }
 
+        Gate::authorize('update', $creature);
+
         /** @var Effect $effect */
         $effect = $creature->effects()->find($effectId);
 
@@ -81,21 +102,32 @@ new class () extends Component {
 
     public function nextTurn(): void
     {
+        $activeCreature = $this->initiativeService->getOrderedCreatures()
+            ->firstWhere('is_active', true);
+
+        Gate::authorize('end-turn', $activeCreature);
+
         $this->turnService->nextTurn();
     }
 
     public function resetOrder(): void
     {
+        Gate::authorize('manage-tracker');
+
         $this->turnService->resetOrder();
     }
 
     public function increaseRoundNumber(): void
     {
+        Gate::authorize('manage-tracker');
+
         $this->turnService->increaseRoundNumber();
     }
 
     public function resetRoundNumber(): void
     {
+        Gate::authorize('manage-tracker');
+
         $this->turnService->resetRoundNumber();
     }
 
@@ -110,6 +142,8 @@ new class () extends Component {
         if (!isset($creature)) {
             return;
         }
+
+        Gate::authorize('manage-tracker');
 
         $creature->delete();
 

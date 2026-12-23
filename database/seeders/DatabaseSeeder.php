@@ -29,6 +29,13 @@ class DatabaseSeeder extends Seeder
             'password' => '1111'
         ]);
 
+        User::factory()->create([
+            'name'     => 'Веледара',
+            'login'    => 'player',
+            'role'     => UserRole::PLAYER,
+            'password' => '1111'
+        ]);
+
         $effects = [
             [
                 'name'  => 'Ярость',
@@ -114,9 +121,10 @@ class DatabaseSeeder extends Seeder
 
         $creatures = [
             [
-                'name'       => 'Веледара',
-                'type'       => CreatureType::PLAYER,
-                'initiative' => 25,
+                'name'          => 'Веледара',
+                'type'          => CreatureType::PLAYER,
+                'initiative'    => 25,
+                'owner_user_id' => 2,
             ],
             [
                 'name'       => 'Доброслав',

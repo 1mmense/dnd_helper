@@ -3,8 +3,10 @@
 namespace Tests\Feature\Tracker;
 
 use App\Enums\CreatureType;
+use App\Enums\UserRole;
 use App\Models\Creature;
 use App\Models\MainList;
+use App\Models\User;
 use App\Services\Tracker\TurnService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -19,6 +21,11 @@ class TurnTest extends TestCase
         parent::setUp();
 
         MainList::create(['round_number' => 1]);
+
+        /** @var User $master */
+        $master = User::factory()->create(['role' => UserRole::MASTER]);
+
+        $this->actingAs($master);
     }
 
     private function makeCreature(string $name, int $initiative, bool $isActive = false, string $type = CreatureType::PLAYER): Creature

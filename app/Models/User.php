@@ -29,4 +29,9 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::MASTER;
     }
+
+    public function isPlayer(): bool
+    {
+        return $this->role === UserRole::PLAYER;
+    }
 }

@@ -8,10 +8,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['initiative', 'position', 'name', 'is_active', 'type'])]
+#[Fillable(['initiative', 'position', 'name', 'is_active', 'type', 'owner_user_id'])]
 class Creature extends Model
 {
     use HasFactory;
+
+    public function owner()
+    {
+        return $this->belongsTo(User::class, 'owner_user_id');
+    }
 
     /**
      * Получение всех эффектов, примененных к существу.

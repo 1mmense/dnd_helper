@@ -39,6 +39,20 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="flex items-center gap-x-6 text-gray-300">
+                        @guest
+                            <x-nav-link href="/login" :active="request()->is('login')">Вход</x-nav-link>
+                            <x-nav-link href="/register" :active="request()->is('register')">Создать профиль</x-nav-link>
+                        @endguest
+
+                        @auth
+                            <form action="/logout" method="POST">
+                                @csrf
+                                <x-form-button-danger confirm_message="Выйти из профиля?">Выход</x-form-button-danger>
+                            </form>
+                        @endauth
+                    </div>
                 </div>
             </div>
         </nav>
